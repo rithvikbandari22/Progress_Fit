@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
-import { Dumbbell, Home, Calendar, TrendingUp, User, LogIn } from 'lucide-react'
+import { Dumbbell, Home, Calendar, TrendingUp, User, LogOut, Loader2 } from 'lucide-react'
+import { useAuth } from '../../features/auth/useAuth'
 
 const navLinks = [
   { to: '/home', label: 'Home', icon: Home },
@@ -10,6 +11,16 @@ const navLinks = [
 ]
 
 export const Navbar = () => {
+  const { user, signOut, loading } = useAuth()
+
+  const handleSignOut = async () => {
+    await signOut()
+  }
+
+  // Extract display name from user metadata or email
+  const displayName = user?.user_metadata?.name as string | undefined
+  const displayEmail = user?.email
+
   return (
     <header className="sticky top-0 z-50 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
@@ -18,14 +29,9 @@ export const Navbar = () => {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 group-hover:border-emerald-500/40 transition">
             <Dumbbell className="h-5 w-5" />
           </div>
-          <div>
-            <span className="text-lg font-bold tracking-tight text-zinc-100 group-hover:text-emerald-400 transition">
-              ProgressFit
-            </span>
-            <span className="ml-2 rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-400">
-              Scaffold
-            </span>
-          </div>
+          <span className="text-lg font-bold tracking-tight text-zinc-100 group-hover:text-emerald-400 transition">
+            ProgressFit
+          </span>
         </NavLink>
 
         {/* Primary Navigation Links */}
@@ -48,21 +54,30 @@ export const Navbar = () => {
           ))}
         </nav>
 
-        {/* Auth / Action Link */}
+        {/* User / Auth section */}
         <div className="flex items-center gap-3">
-          <NavLink
-            to="/login"
-            className={({ isActive }) =>
-              `flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border transition ${
-                isActive
-                  ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-400'
-                  : 'border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-zinc-100 hover:border-zinc-700'
-              }`
-            }
-          >
-            <LogIn className="h-4 w-4" />
-            <span>Login</span>
-          </NavLink>
+          {loading ? (
+            <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
+          ) : user ? (
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:block text-right">
+                <p className="text-sm font-medium text-zinc-200 leading-tight">
+                  {displayName || 'User'}
+                </p>
+                <p className="text-xs text-zinc-500 leading-tight">
+                  {displayEmail}
+                </p>
+              </div>
+              <button
+                onClick={handleSignOut}
+                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/10 transition"
+                aria-label="Sign out"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 

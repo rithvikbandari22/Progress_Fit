@@ -1,5 +1,10 @@
 /**
  * Feature: Auth
- * Future home of user authentication, session state, and auth guards.
+ * Authentication context, hooks, and route guards for ProgressFit.
  */
-export {}
+export { AuthContext } from './AuthContext'
+export { AuthProvider } from './AuthProvider'
+export type { AuthState } from './AuthContext'
+export { useAuth } from './useAuth'
+export { ProtectedRoute } from './ProtectedRoute'
+export { PublicRoute } from './PublicRoute'

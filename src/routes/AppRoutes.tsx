@@ -1,7 +1,10 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
+import { ProtectedRoute } from '../features/auth/ProtectedRoute'
+import { PublicRoute } from '../features/auth/PublicRoute'
 import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
+import { SignUpPage } from '../pages/SignUpPage'
 import { WorkoutsPage } from '../pages/WorkoutsPage'
 import { HistoryPage } from '../pages/HistoryPage'
 import { ProgressPage } from '../pages/ProgressPage'
@@ -14,15 +17,22 @@ export const AppRoutes = () => {
       {/* Root redirect to default /home route */}
       <Route path="/" element={<Navigate to="/home" replace />} />
 
-      {/* Main App Layout */}
-      <Route element={<AppLayout />}>
-        <Route path="/home" element={<HomePage />} />
-        <Route path="/workouts" element={<WorkoutsPage />} />
-        <Route path="/history" element={<HistoryPage />} />
-        <Route path="/progress" element={<ProgressPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
+      {/* Public-only routes (redirect to /home if already authenticated) */}
+      <Route element={<PublicRoute />}>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
+      </Route>
+
+      {/* Protected routes (require authentication) */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/workouts" element={<WorkoutsPage />} />
+          <Route path="/history" element={<HistoryPage />} />
+          <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
       </Route>
     </Routes>
   )

@@ -16,3 +16,4 @@ export type RoutePath =
   | '/progress'
   | '/profile'
   | '/login'
+  | '/signup'
