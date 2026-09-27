@@ -17,3 +17,4 @@ export type RoutePath =
   | '/profile'
   | '/login'
   | '/signup'
+  | '/exercises'

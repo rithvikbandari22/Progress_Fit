@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Dumbbell, Calendar, TrendingUp, User } from 'lucide-react'
+import { Dumbbell, Calendar, TrendingUp, User, BookOpen } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth'
 
 export const HomePage = () => {
@@ -23,7 +23,7 @@ export const HomePage = () => {
         <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-400">
           Quick Access
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <Link
             to="/workouts"
             className="group block p-5 rounded-lg border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/30 hover:bg-zinc-900/80 transition"
@@ -34,6 +34,19 @@ export const HomePage = () => {
             </div>
             <p className="text-xs text-zinc-400">
               Start a new workout session or manage your templates.
+            </p>
+          </Link>
+
+          <Link
+            to="/exercises"
+            className="group block p-5 rounded-lg border border-zinc-800 bg-zinc-900/40 hover:border-emerald-500/30 hover:bg-zinc-900/80 transition"
+          >
+            <div className="flex items-center gap-3 mb-2 text-emerald-400 group-hover:text-emerald-300">
+              <BookOpen className="h-5 w-5" />
+              <span className="font-semibold text-zinc-200 group-hover:text-white">Exercises</span>
+            </div>
+            <p className="text-xs text-zinc-400">
+              Browse standard movements or create custom exercises.
             </p>
           </Link>
 

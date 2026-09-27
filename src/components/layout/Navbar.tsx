@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { Dumbbell, Home, Calendar, TrendingUp, User, LogOut, Loader2 } from 'lucide-react'
+import { Dumbbell, Home, Calendar, TrendingUp, User, LogOut, Loader2, BookOpen } from 'lucide-react'
 import { useAuth } from '../../features/auth/useAuth'
 
 const navLinks = [
   { to: '/home', label: 'Home', icon: Home },
   { to: '/workouts', label: 'Workouts', icon: Dumbbell },
+  { to: '/exercises', label: 'Exercises', icon: BookOpen },
   { to: '/history', label: 'History', icon: Calendar },
   { to: '/progress', label: 'Progress', icon: TrendingUp },
   { to: '/profile', label: 'Profile', icon: User },

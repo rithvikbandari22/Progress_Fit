@@ -6,6 +6,7 @@ import { HomePage } from '../pages/HomePage'
 import { LoginPage } from '../pages/LoginPage'
 import { SignUpPage } from '../pages/SignUpPage'
 import { WorkoutsPage } from '../pages/WorkoutsPage'
+import { ExercisesPage } from '../pages/ExercisesPage'
 import { HistoryPage } from '../pages/HistoryPage'
 import { ProgressPage } from '../pages/ProgressPage'
 import { ProfilePage } from '../pages/ProfilePage'
@@ -28,6 +29,7 @@ export const AppRoutes = () => {
         <Route element={<AppLayout />}>
           <Route path="/home" element={<HomePage />} />
           <Route path="/workouts" element={<WorkoutsPage />} />
+          <Route path="/exercises" element={<ExercisesPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/profile" element={<ProfilePage />} />
