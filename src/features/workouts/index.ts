@@ -1,5 +1,11 @@
 /**
- * Feature: Workouts
- * Future home of workout logging, active session tracking, and exercise selection.
+ * Feature: Workouts & Workout Templates
+ * Workout templates domain models, services, and UI components.
  */
-export {}
+
+export * from './types'
+export * from './templateService'
+export { TemplateCard } from './components/TemplateCard'
+export { CreateTemplateModal } from './components/CreateTemplateModal'
+export { DeleteTemplateModal } from './components/DeleteTemplateModal'
+export { ExerciseSelectorModal } from './components/ExerciseSelectorModal'
