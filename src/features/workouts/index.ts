@@ -5,7 +5,11 @@
 
 export * from './types'
 export * from './templateService'
+export * from './workoutService'
 export { TemplateCard } from './components/TemplateCard'
 export { CreateTemplateModal } from './components/CreateTemplateModal'
 export { DeleteTemplateModal } from './components/DeleteTemplateModal'
 export { ExerciseSelectorModal } from './components/ExerciseSelectorModal'
+export { StartEmptyWorkoutModal } from './components/StartEmptyWorkoutModal'
+export { ActiveExerciseCard } from './components/ActiveExerciseCard'
+export { ActiveSetRow } from './components/ActiveSetRow'

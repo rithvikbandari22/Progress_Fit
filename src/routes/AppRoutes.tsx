@@ -13,6 +13,9 @@ import { ProgressPage } from '../pages/ProgressPage'
 import { ProfilePage } from '../pages/ProfilePage'
 import { NotFoundPage } from '../pages/NotFoundPage'
 
+import { ActiveWorkoutPage } from '../pages/ActiveWorkoutPage'
+import { WorkoutSummaryPage } from '../pages/WorkoutSummaryPage'
+
 export const AppRoutes = () => {
   return (
     <Routes>
@@ -31,6 +34,8 @@ export const AppRoutes = () => {
           <Route path="/home" element={<HomePage />} />
           <Route path="/workouts" element={<WorkoutsPage />} />
           <Route path="/workouts/templates/:id" element={<TemplateBuilderPage />} />
+          <Route path="/workouts/active/:id" element={<ActiveWorkoutPage />} />
+          <Route path="/workouts/summary/:id" element={<WorkoutSummaryPage />} />
           <Route path="/exercises" element={<ExercisesPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/progress" element={<ProgressPage />} />

@@ -1,4 +1,4 @@
-import { Dumbbell, Copy, Pencil, Trash2, Play } from 'lucide-react'
+import { Dumbbell, Copy, Pencil, Trash2, Play, Loader2 } from 'lucide-react'
 import type { WorkoutTemplate } from '../types'
 
 interface TemplateCardProps {
@@ -6,6 +6,8 @@ interface TemplateCardProps {
   onEdit: (template: WorkoutTemplate) => void
   onDuplicate: (template: WorkoutTemplate) => void
   onDelete: (template: WorkoutTemplate) => void
+  onStart?: (template: WorkoutTemplate) => void
+  isStarting?: boolean
 }
 
 export const TemplateCard = ({
@@ -13,6 +15,8 @@ export const TemplateCard = ({
   onEdit,
   onDuplicate,
   onDelete,
+  onStart,
+  isStarting,
 }: TemplateCardProps) => {
   const exercises = template.template_exercises || []
   const exerciseCount = exercises.length
@@ -79,15 +83,24 @@ export const TemplateCard = ({
 
       {/* Footer Actions */}
       <div className="pt-3 border-t border-zinc-800/80 mt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
-        {/* Subtle Start button (Phase 6 placeholder) */}
+        {/* Start Workout */}
         <button
           type="button"
-          disabled
-          title="Active workout sessions will be available in Phase 6"
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-800 bg-zinc-800/40 text-zinc-500 cursor-not-allowed opacity-60"
+          onClick={() => onStart?.(template)}
+          disabled={isStarting || exerciseCount === 0}
+          title={exerciseCount === 0 ? 'Add exercises to this template first' : `Start ${template.name}`}
+          className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition shadow-sm ${
+            exerciseCount === 0
+              ? 'border border-zinc-800 bg-zinc-800/40 text-zinc-500 cursor-not-allowed opacity-60'
+              : 'bg-emerald-600/90 text-white hover:bg-emerald-500'
+          }`}
         >
-          <Play className="h-3 w-3" />
-          <span>Start (Phase 6)</span>
+          {isStarting ? (
+            <Loader2 className="h-3 w-3 animate-spin" />
+          ) : (
+            <Play className="h-3 w-3" />
+          )}
+          <span>Start</span>
         </button>
 
         {/* Management Actions */}

@@ -49,3 +49,72 @@ export interface SaveTemplateExerciseItem {
   rep_max: number
   exercise?: Exercise
 }
+
+/**
+ * Phase 6 — Active Workout Domain Models
+ * Maps to `workouts`, `workout_exercises`, and `sets` PostgreSQL tables.
+ */
+
+export type WorkoutStatus = 'in_progress' | 'completed' | 'abandoned'
+export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
+
+export interface WorkoutSet {
+  id: string
+  workout_exercise_id: string
+  set_number: number
+  weight: number | null
+  reps: number | null
+  set_type: SetType
+  completed: boolean
+  created_at: string
+}
+
+export interface WorkoutExercise {
+  id: string
+  workout_id: string
+  exercise_id: string
+  exercise_order: number
+  created_at: string
+  exercise?: Exercise
+  sets?: WorkoutSet[]
+  // Optional template target hints for display during workout
+  target_sets?: number
+  rep_min?: number
+  rep_max?: number
+}
+
+export interface Workout {
+  id: string
+  user_id: string
+  template_id: string | null
+  name: string
+  started_at: string
+  completed_at: string | null
+  duration: number | null // in seconds
+  status: WorkoutStatus
+  created_at: string
+  workout_exercises?: WorkoutExercise[]
+}
+
+export interface UpdateSetInput {
+  weight?: number | null
+  reps?: number | null
+  set_type?: SetType
+  completed?: boolean
+}
+
+export interface ExerciseSummaryItem {
+  exerciseId: string
+  exerciseName: string
+  category: string
+  completedSets: WorkoutSet[]
+  exerciseVolume: number
+}
+
+export interface WorkoutSummaryData {
+  workout: Workout
+  exercises: ExerciseSummaryItem[]
+  totalCompletedSets: number
+  totalVolume: number
+  durationMinutes: number
+}
