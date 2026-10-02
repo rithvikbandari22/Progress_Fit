@@ -209,13 +209,19 @@ export const WorkoutSummaryPage = () => {
       </div>
 
       {/* Navigation */}
-      <div className="flex items-center justify-center gap-3 pt-3 border-t border-zinc-800/60">
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-3 border-t border-zinc-800/60">
         <Link
           to="/workouts"
           className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-xl bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Workouts
+        </Link>
+        <Link
+          to="/history"
+          className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 transition"
+        >
+          View in History
         </Link>
       </div>
     </div>
