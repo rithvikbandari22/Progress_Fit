@@ -19,6 +19,7 @@ import {
   updateTemplate,
   saveTemplateExercises,
   ExerciseSelectorModal,
+  LOCKED_REP_RANGES,
   type SaveTemplateExerciseItem,
 } from '../features/workouts'
 import type { Exercise } from '../features/exercises'
@@ -434,54 +435,105 @@ export const TemplateBuilderPage = () => {
                   </div>
                 </div>
 
-                {/* Configuration Inputs: Target Sets, Rep Min, Rep Max */}
-                <div className="grid grid-cols-3 gap-3 pt-3 border-t border-zinc-800/70">
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      Target Sets
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={20}
-                      value={item.target_sets}
-                      onChange={(e) =>
-                        handleUpdateItemConfig(idx, 'target_sets', Math.max(1, parseInt(e.target.value) || 1))
-                      }
-                      className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
-                    />
+                {/* Rep Range Selector & Configuration */}
+                <div className="space-y-3 pt-3 border-t border-zinc-800/70">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Rep Range
+                      </label>
+                      <span className="text-[11px] font-semibold text-emerald-400">
+                        {item.rep_min}–{item.rep_max} reps
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {LOCKED_REP_RANGES.map((rng) => {
+                        const isSelected = item.rep_min === rng.min && item.rep_max === rng.max
+                        return (
+                          <button
+                            key={rng.label}
+                            type="button"
+                            onClick={() => {
+                              handleUpdateItemConfig(idx, 'rep_min', rng.min)
+                              handleUpdateItemConfig(idx, 'rep_max', rng.max)
+                            }}
+                            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition ${
+                              isSelected
+                                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-950/40'
+                                : 'border-zinc-700/60 bg-zinc-800/40 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/70 hover:border-zinc-600'
+                            }`}
+                          >
+                            {rng.label}
+                          </button>
+                        )
+                      })}
+                      {(() => {
+                        const isPreset = LOCKED_REP_RANGES.some(
+                          (r) => r.min === item.rep_min && r.max === item.rep_max
+                        )
+                        return (
+                          <span
+                            className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition ${
+                              !isPreset
+                                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-400 shadow-sm shadow-emerald-950/40'
+                                : 'border-zinc-800 bg-zinc-900/40 text-zinc-500'
+                            }`}
+                          >
+                            Custom
+                          </span>
+                        )
+                      })()}
+                    </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      Min Reps
-                    </label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={item.rep_min}
-                      onChange={(e) =>
-                        handleUpdateItemConfig(idx, 'rep_min', Math.max(1, parseInt(e.target.value) || 1))
-                      }
-                      className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
-                    />
-                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Target Sets
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={item.target_sets}
+                        onChange={(e) =>
+                          handleUpdateItemConfig(idx, 'target_sets', Math.max(1, parseInt(e.target.value) || 1))
+                        }
+                        className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
+                      />
+                    </div>
 
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                      Max Reps
-                    </label>
-                    <input
-                      type="number"
-                      min={item.rep_min}
-                      max={100}
-                      value={item.rep_max}
-                      onChange={(e) =>
-                        handleUpdateItemConfig(idx, 'rep_max', Math.max(1, parseInt(e.target.value) || 1))
-                      }
-                      className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
-                    />
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Min Reps
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        value={item.rep_min}
+                        onChange={(e) =>
+                          handleUpdateItemConfig(idx, 'rep_min', Math.max(1, parseInt(e.target.value) || 1))
+                        }
+                        className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                        Max Reps
+                      </label>
+                      <input
+                        type="number"
+                        min={item.rep_min}
+                        max={100}
+                        value={item.rep_max}
+                        onChange={(e) =>
+                          handleUpdateItemConfig(idx, 'rep_max', Math.max(1, parseInt(e.target.value) || 1))
+                        }
+                        className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/60 px-3 py-1.5 text-xs font-semibold text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 text-center"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>

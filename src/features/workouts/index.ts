@@ -5,6 +5,7 @@
 export * from './types'
 export * from './templateService'
 export * from './workoutService'
+export * from './progressionService'
 export { TemplateCard } from './components/TemplateCard'
 export { CreateTemplateModal } from './components/CreateTemplateModal'
 export { DeleteTemplateModal } from './components/DeleteTemplateModal'

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, type ChangeEvent } from 'react'
 import { Check, Trash2 } from 'lucide-react'
 import type { WorkoutSet, SetType, UpdateSetInput } from '../types'
+import type { SetSuggestion } from '../progressionService'
 
 const SET_TYPE_OPTIONS: { value: SetType; label: string; color: string }[] = [
   { value: 'normal', label: 'Normal', color: 'text-zinc-300' },
@@ -14,9 +15,10 @@ interface ActiveSetRowProps {
   onUpdate: (setId: string, updates: UpdateSetInput) => void
   onDelete: (setId: string) => void
   disabled?: boolean
+  suggestion?: SetSuggestion | null
 }
 
-export const ActiveSetRow = ({ set, onUpdate, onDelete, disabled }: ActiveSetRowProps) => {
+export const ActiveSetRow = ({ set, onUpdate, onDelete, disabled, suggestion }: ActiveSetRowProps) => {
   // Use refs for debounced saves (to avoid spamming the API on every keystroke)
   const weightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const repsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -113,8 +115,10 @@ export const ActiveSetRow = ({ set, onUpdate, onDelete, disabled }: ActiveSetRow
           value={localWeight}
           onChange={handleWeightChange}
           disabled={disabled}
-          placeholder="—"
-          className="w-16 sm:w-20 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1 text-xs text-center text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 placeholder-zinc-600"
+          placeholder={suggestion?.suggestedWeight != null ? String(suggestion.suggestedWeight) : '—'}
+          className={`w-16 sm:w-20 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1 text-xs text-center text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 ${
+            suggestion?.suggestedWeight != null ? 'placeholder-emerald-500/40' : 'placeholder-zinc-600'
+          }`}
           aria-label={`Set ${set.set_number} weight`}
         />
         <span className="text-[10px] text-zinc-500">lbs</span>
@@ -130,8 +134,10 @@ export const ActiveSetRow = ({ set, onUpdate, onDelete, disabled }: ActiveSetRow
           value={localReps}
           onChange={handleRepsChange}
           disabled={disabled}
-          placeholder="—"
-          className="w-12 sm:w-16 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1 text-xs text-center text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 placeholder-zinc-600"
+          placeholder={suggestion?.suggestedReps != null ? String(suggestion.suggestedReps) : '—'}
+          className={`w-12 sm:w-16 rounded-md border border-zinc-700/60 bg-zinc-800/60 px-2 py-1 text-xs text-center text-zinc-100 outline-none transition focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/20 ${
+            suggestion?.suggestedReps != null ? 'placeholder-emerald-500/40' : 'placeholder-zinc-600'
+          }`}
           aria-label={`Set ${set.set_number} reps`}
         />
         <span className="text-[10px] text-zinc-500">reps</span>

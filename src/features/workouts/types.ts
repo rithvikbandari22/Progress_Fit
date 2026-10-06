@@ -136,3 +136,28 @@ export interface ExerciseHistoryData {
   performances: ExercisePerformanceInstance[]
   totalPerformances: number
 }
+/**
+ * Phase 8 — Progressive Overload Types
+ * Re-exported from progressionService for convenience.
+ */
+export type {
+  PreviousExercisePerformance,
+  SetSuggestion,
+  ExerciseProgression,
+  LockedRepRange,
+  ExerciseIncrementConfig,
+} from './progressionService'
+
+export {
+  LOCKED_REP_RANGES,
+  DEFAULT_REP_MIN,
+  DEFAULT_REP_MAX,
+  DEFAULT_WEIGHT_INCREMENT,
+  SMALL_WEIGHT_INCREMENT,
+} from './progressionService'
+
+/**
+ * Map of exercise_id → ExerciseProgression
+ * Used to pass progression data through the Active Workout UI.
+ */
+export type ProgressionMap = Map<string, import('./progressionService').ExerciseProgression>

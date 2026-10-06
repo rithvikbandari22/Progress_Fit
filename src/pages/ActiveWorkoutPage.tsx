@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Dumbbell,
   ArrowLeft,
+  TrendingUp,
 } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth'
 import {
@@ -22,6 +23,12 @@ import {
   finishWorkout,
   abandonWorkout,
 } from '../features/workouts/workoutService'
+import {
+  fetchPreviousPerformanceBatch,
+  fetchPreviousPerformance,
+  generateProgressionSuggestions,
+} from '../features/workouts/progressionService'
+import type { ExerciseProgression } from '../features/workouts/progressionService'
 import { ExerciseSelectorModal } from '../features/workouts/components/ExerciseSelectorModal'
 import { ActiveExerciseCard } from '../features/workouts/components/ActiveExerciseCard'
 import type { Workout, WorkoutExercise, UpdateSetInput } from '../features/workouts/types'
@@ -53,6 +60,10 @@ export const ActiveWorkoutPage = () => {
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
+  // Phase 8: Progressive Overload State
+  const [progressionMap, setProgressionMap] = useState<Map<string, ExerciseProgression>>(new Map())
+  const [progressionLoading, setProgressionLoading] = useState(false)
+
   // Load workout
   useEffect(() => {
     if (!id || !user) return
@@ -70,6 +81,54 @@ export const ActiveWorkoutPage = () => {
 
     return () => { ignore = true }
   }, [id, user])
+
+  // Phase 8: Load progression data once workout is loaded
+  useEffect(() => {
+    if (!workout || !user || workout.status !== 'in_progress') return
+    const exercises = workout.workout_exercises || []
+    if (exercises.length === 0) return
+
+    let ignore = false
+    setProgressionLoading(true)
+
+    const exerciseIds = exercises.map((we) => we.exercise_id)
+
+    fetchPreviousPerformanceBatch(exerciseIds, user.id).then(({ data: perfMap }) => {
+      if (ignore) return
+
+      const newProgressionMap = new Map<string, ExerciseProgression>()
+
+      for (const we of exercises) {
+        const previous = perfMap.get(we.exercise_id) ?? null
+        const setCount = (we.sets || []).length || 1
+
+        // Determine rep range — use template targets or defaults
+        const repMin = we.rep_min ?? 8
+        const repMax = we.rep_max ?? 12
+
+        const suggestions = generateProgressionSuggestions(
+          previous,
+          setCount,
+          repMin,
+          repMax,
+          we.exercise
+        )
+
+        newProgressionMap.set(we.exercise_id, {
+          exerciseId: we.exercise_id,
+          previous,
+          suggestions,
+        })
+      }
+
+      setProgressionMap(newProgressionMap)
+      setProgressionLoading(false)
+    })
+
+    return () => { ignore = true }
+    // Only run when workout is first loaded — not on every workout state change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workout?.id, user?.id])
 
   // Elapsed timer derived from started_at (survives refresh)
   useEffect(() => {
@@ -108,8 +167,8 @@ export const ActiveWorkoutPage = () => {
 
   // --- Handlers ---
 
-  const handleAddExercise = useCallback(async (exercise: { id: string }) => {
-    if (!workout || !id) return
+  const handleAddExercise = useCallback(async (exercise: { id: string; muscle_group?: string }) => {
+    if (!workout || !id || !user) return
     const nextOrder = (workout.workout_exercises || []).length
 
     const { data, error: err } = await addExerciseToWorkout(id, exercise.id, nextOrder)
@@ -125,8 +184,33 @@ export const ActiveWorkoutPage = () => {
           workout_exercises: [...(prev.workout_exercises || []), data],
         }
       })
+
+      // Fetch progression for the newly added exercise
+      fetchPreviousPerformance(exercise.id, user.id).then(({ data: previous }) => {
+        const setCount = (data.sets || []).length || 1
+        const repMin = data.rep_min ?? 8
+        const repMax = data.rep_max ?? 12
+
+        const suggestions = generateProgressionSuggestions(
+          previous,
+          setCount,
+          repMin,
+          repMax,
+          exercise
+        )
+
+        setProgressionMap((prev) => {
+          const next = new Map(prev)
+          next.set(exercise.id, {
+            exerciseId: exercise.id,
+            previous,
+            suggestions,
+          })
+          return next
+        })
+      })
     }
-  }, [workout, id])
+  }, [workout, id, user])
 
   const handleRemoveExercise = useCallback(async (workoutExerciseId: string) => {
     const { error: err } = await removeExerciseFromWorkout(workoutExerciseId)
@@ -161,8 +245,37 @@ export const ActiveWorkoutPage = () => {
           ),
         }
       })
+
+      // Update suggestions count for this exercise's progression
+      setProgressionMap((prevMap) => {
+        // Find which exercise this workout_exercise belongs to
+        const we = workout?.workout_exercises?.find((w) => w.id === workoutExerciseId)
+        if (!we) return prevMap
+
+        const existing = prevMap.get(we.exercise_id)
+        if (!existing) return prevMap
+
+        const newSetCount = nextSetNumber // Since we just added this set number
+        const repMin = we.rep_min ?? 8
+        const repMax = we.rep_max ?? 12
+
+        const newSuggestions = generateProgressionSuggestions(
+          existing.previous,
+          newSetCount,
+          repMin,
+          repMax,
+          we.exercise
+        )
+
+        const next = new Map(prevMap)
+        next.set(we.exercise_id, {
+          ...existing,
+          suggestions: newSuggestions,
+        })
+        return next
+      })
     }
-  }, [])
+  }, [workout?.workout_exercises])
 
   const handleUpdateSet = useCallback(async (setId: string, updates: UpdateSetInput) => {
     const { data, error: err } = await updateSet(setId, updates)
@@ -307,6 +420,11 @@ export const ActiveWorkoutPage = () => {
 
   const exercises: WorkoutExercise[] = workout.workout_exercises || []
 
+  // Count how many exercises have progression data
+  const progressionCount = Array.from(progressionMap.values()).filter(
+    (p) => p.previous != null && p.suggestions.length > 0 && p.suggestions[0].basis !== 'first_time'
+  ).length
+
   return (
     <div className="space-y-5 max-w-3xl mx-auto pb-12">
       {/* Header */}
@@ -320,9 +438,24 @@ export const ActiveWorkoutPage = () => {
               {workout.name}
             </h1>
           </div>
-          {workout.template_id && (
-            <p className="text-[11px] text-zinc-500 mt-0.5">Started from template</p>
-          )}
+          <div className="flex items-center gap-2 mt-0.5">
+            {workout.template_id && (
+              <p className="text-[11px] text-zinc-500">Started from template</p>
+            )}
+            {/* Progression indicator */}
+            {progressionCount > 0 && !progressionLoading && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                <TrendingUp className="h-2.5 w-2.5" />
+                {progressionCount} {progressionCount === 1 ? 'exercise' : 'exercises'} with targets
+              </span>
+            )}
+            {progressionLoading && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-zinc-500">
+                <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                Loading targets…
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Timer */}
@@ -375,6 +508,7 @@ export const ActiveWorkoutPage = () => {
               onDeleteSet={handleDeleteSet}
               onRemoveExercise={handleRemoveExercise}
               disabled={actionLoading}
+              progression={progressionMap.get(we.exercise_id) ?? null}
             />
           ))}
         </div>

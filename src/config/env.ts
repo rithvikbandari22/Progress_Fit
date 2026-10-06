@@ -12,15 +12,15 @@ export interface AppEnv {
 }
 
 export const env: AppEnv = {
-  supabaseUrl: import.meta.env.VITE_SUPABASE_URL ?? '',
+  supabaseUrl: import.meta.env?.VITE_SUPABASE_URL ?? '',
   supabasePublishableKey:
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-    import.meta.env.VITE_SUPABASE_ANON_KEY ??
+    import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY ??
+    import.meta.env?.VITE_SUPABASE_ANON_KEY ??
     '',
   supabaseAnonKey:
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-    import.meta.env.VITE_SUPABASE_ANON_KEY ??
+    import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY ??
+    import.meta.env?.VITE_SUPABASE_ANON_KEY ??
     '',
-  isDev: Boolean(import.meta.env.DEV),
-  isProd: Boolean(import.meta.env.PROD),
+  isDev: Boolean(import.meta.env?.DEV),
+  isProd: Boolean(import.meta.env?.PROD),
 }
