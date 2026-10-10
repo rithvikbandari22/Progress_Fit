@@ -84,8 +84,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
+  const refreshUser = useCallback(async () => {
+    const {
+      data: { user: currentUser },
+    } = await supabase.auth.getUser()
+    if (currentUser) {
+      setUser(currentUser)
+    }
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, signUp, signIn, signOut, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )
