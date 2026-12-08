@@ -43,6 +43,8 @@ export const ExerciseHistoryModal = ({
   const { user } = useAuth()
 
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
+  const [exercisesLoading, setExercisesLoading] = useState(false)
+  const [exercisesError, setExercisesError] = useState<string | null>(null)
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(initialExerciseId || null)
   const [historyData, setHistoryData] = useState<ExerciseHistoryData | null>(null)
   const [loading, setLoading] = useState(false)
@@ -59,40 +61,89 @@ export const ExerciseHistoryModal = ({
   useEffect(() => {
     if (!isOpen) return
 
-    fetchExercises().then(({ data }) => {
-      if (data && data.length > 0) {
-        setAllExercises(data)
-        if (!selectedExerciseId && !initialExerciseId) {
-          setSelectedExerciseId(data[0].id)
+    let ignore = false
+
+    const loadExercises = async () => {
+      setExercisesLoading(true)
+      setExercisesError(null)
+      try {
+        const { data, error: err } = await fetchExercises()
+        if (ignore) return
+        if (err) {
+          setExercisesError(err)
+          return
+        }
+        const exercises = data || []
+        setAllExercises(exercises)
+        if (exercises.length > 0 && !initialExerciseId) {
+          setSelectedExerciseId((prev) => prev || exercises[0].id)
+        }
+      } catch (err) {
+        if (ignore) return
+        setExercisesError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Failed to load exercises.'
+        )
+      } finally {
+        if (!ignore) {
+          setExercisesLoading(false)
         }
       }
-    })
-  }, [isOpen, selectedExerciseId, initialExerciseId])
+    }
+
+    void loadExercises()
+
+    return () => {
+      ignore = true
+      setExercisesLoading(false)
+    }
+  }, [isOpen, initialExerciseId])
 
   // Load exercise history whenever selectedExerciseId or user changes
   useEffect(() => {
     if (!isOpen || !selectedExerciseId || !user) return
 
     let ignore = false
-    setLoading(true)
-    setError(null)
 
-    fetchExerciseHistory(selectedExerciseId, user.id).then(({ data, error: err }) => {
-      if (ignore) return
-      setLoading(false)
-      if (err || !data) {
-        setError(err || 'Failed to load exercise history.')
-      } else {
-        setHistoryData(data)
+    const loadHistory = async () => {
+      setLoading(true)
+      setError(null)
+      setHistoryData(null)
+      try {
+        const { data, error: err } = await fetchExerciseHistory(selectedExerciseId, user.id)
+        if (ignore) return
+        if (err || !data) {
+          setError(err || 'Failed to load exercise history.')
+        } else {
+          setHistoryData(data)
+        }
+      } catch (err) {
+        if (ignore) return
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Failed to load exercise history.'
+        )
+      } finally {
+        if (!ignore) {
+          setLoading(false)
+        }
       }
-    })
+    }
+
+    void loadHistory()
 
     return () => {
       ignore = true
+      setLoading(false)
     }
   }, [isOpen, selectedExerciseId, user])
 
   if (!isOpen) return null
+
+  const isLoading = loading || (exercisesLoading && !selectedExerciseId)
+  const displayError = error || (!selectedExerciseId ? exercisesError : null)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-zinc-950/80 backdrop-blur-sm animate-in fade-in duration-200">
@@ -132,15 +183,31 @@ export const ExerciseHistoryModal = ({
               <select
                 id="exercise-history-select"
                 value={selectedExerciseId || ''}
-                onChange={(e) => setSelectedExerciseId(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/80 px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-emerald-500/50"
+                onChange={(e) => setSelectedExerciseId(e.target.value || null)}
+                disabled={allExercises.length === 0}
+                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-800/80 px-3 py-1.5 text-xs text-zinc-200 outline-none focus:border-emerald-500/50 disabled:opacity-60"
               >
-                {allExercises.map((ex) => (
-                  <option key={ex.id} value={ex.id} className="bg-zinc-900 text-zinc-200">
-                    {ex.name} ({ex.muscle_group})
-                  </option>
-                ))}
+                {allExercises.length === 0 ? (
+                  historyData?.exercise ? (
+                    <option value={historyData.exercise.id} className="bg-zinc-900 text-zinc-200">
+                      {historyData.exercise.name} ({historyData.exercise.muscle_group})
+                    </option>
+                  ) : (
+                    <option value="" className="bg-zinc-900 text-zinc-400">
+                      {exercisesLoading ? 'Loading exercises…' : 'No exercises available'}
+                    </option>
+                  )
+                ) : (
+                  allExercises.map((ex) => (
+                    <option key={ex.id} value={ex.id} className="bg-zinc-900 text-zinc-200">
+                      {ex.name} ({ex.muscle_group})
+                    </option>
+                  ))
+                )}
               </select>
+              {exercisesError && selectedExerciseId && (
+                <p className="text-[11px] text-red-400">{exercisesError}</p>
+              )}
             </div>
 
             {historyData && (
@@ -160,21 +227,35 @@ export const ExerciseHistoryModal = ({
 
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {loading && (
+          {isLoading && (
             <div className="flex flex-col items-center justify-center py-16 text-zinc-400 gap-3">
               <Loader2 className="h-7 w-7 animate-spin text-emerald-400" />
               <p className="text-xs">Loading performance history…</p>
             </div>
           )}
 
-          {error && !loading && (
+          {displayError && !isLoading && (
             <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-200 flex items-start gap-2.5">
               <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <span>{displayError}</span>
             </div>
           )}
 
-          {!loading && !error && historyData && historyData.performances.length === 0 && (
+          {!isLoading && !displayError && !historyData && (
+            <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 p-10 text-center space-y-2">
+              <Dumbbell className="h-8 w-8 text-zinc-600 mx-auto" />
+              <p className="text-sm font-semibold text-zinc-300">
+                {allExercises.length === 0 ? 'No exercises available' : 'No exercise selected'}
+              </p>
+              <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+                {allExercises.length === 0
+                  ? 'No exercises were found in your catalog.'
+                  : 'Select an exercise above to view its performance history.'}
+              </p>
+            </div>
+          )}
+
+          {!isLoading && !displayError && historyData && historyData.performances.length === 0 && (
             <div className="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/20 p-10 text-center space-y-2">
               <Dumbbell className="h-8 w-8 text-zinc-600 mx-auto" />
               <p className="text-sm font-semibold text-zinc-300">No recorded history</p>
@@ -185,7 +266,7 @@ export const ExerciseHistoryModal = ({
             </div>
           )}
 
-          {!loading && !error && historyData && historyData.performances.length > 0 && (
+          {!isLoading && !displayError && historyData && historyData.performances.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-400 uppercase tracking-wider px-1">
                 <span>Workout Sessions (Newest First)</span>

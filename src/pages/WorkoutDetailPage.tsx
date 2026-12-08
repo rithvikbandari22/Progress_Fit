@@ -53,7 +53,7 @@ export const WorkoutDetailPage = () => {
   const { user } = useAuth()
 
   const [workout, setWorkout] = useState<Workout | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(id && user))
   const [error, setError] = useState<string | null>(null)
 
   // Exercise history modal state
@@ -63,21 +63,38 @@ export const WorkoutDetailPage = () => {
     if (!id || !user) return
 
     let ignore = false
-    setLoading(true)
-    setError(null)
 
-    fetchWorkoutById(id, user.id).then(({ data, error: err }) => {
-      if (ignore) return
-      setLoading(false)
-      if (err || !data) {
-        setError(err || 'Workout not found or access denied.')
-      } else {
-        setWorkout(data)
+    const loadWorkout = async () => {
+      setLoading(true)
+      setError(null)
+      setWorkout(null)
+      try {
+        const { data, error: err } = await fetchWorkoutById(id, user.id)
+        if (ignore) return
+        if (err || !data) {
+          setError(err || 'Workout not found or access denied.')
+        } else {
+          setWorkout(data)
+        }
+      } catch (err) {
+        if (ignore) return
+        setError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Failed to load workout details.'
+        )
+      } finally {
+        if (!ignore) {
+          setLoading(false)
+        }
       }
-    })
+    }
+
+    void loadWorkout()
 
     return () => {
       ignore = true
+      setLoading(false)
     }
   }, [id, user])
 
