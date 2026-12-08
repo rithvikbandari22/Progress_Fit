@@ -31,6 +31,13 @@ function formatTotalDuration(totalSeconds: number): string {
   return `${h}h ${m}m`
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+const DATE_FILTER_DAYS: Partial<Record<HistoryDateFilter, number>> = {
+  '7days': 7,
+  '30days': 30,
+  '90days': 90,
+}
+
 export const HistoryPage = () => {
   const { user } = useAuth()
 
@@ -41,9 +48,21 @@ export const HistoryPage = () => {
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<WorkoutStatus | 'all'>('all')
-  const [dateFilter, setDateFilter] = useState<HistoryDateFilter>('all')
+  const [dateFilterState, setDateFilterState] = useState<{
+    filter: HistoryDateFilter
+    cutoff: number | null
+  }>({ filter: 'all', cutoff: null })
+  const dateFilter = dateFilterState.filter
   const [customStartDate, setCustomStartDate] = useState('')
   const [customEndDate, setCustomEndDate] = useState('')
+
+  const handleDateFilterChange = (nextFilter: HistoryDateFilter) => {
+    const days = DATE_FILTER_DAYS[nextFilter]
+    setDateFilterState({
+      filter: nextFilter,
+      cutoff: days != null ? Date.now() - days * DAY_MS : null,
+    })
+  }
 
   // Exercise History Modal state
   const [isExerciseHistoryOpen, setIsExerciseHistoryOpen] = useState(false)
@@ -74,20 +93,10 @@ export const HistoryPage = () => {
       }
 
       // 2. Date Filter
-      if (dateFilter !== 'all') {
+      if (dateFilterState.filter !== 'all') {
         const workoutTime = new Date(workout.started_at).getTime()
-        const now = Date.now()
 
-        if (dateFilter === '7days') {
-          const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000
-          if (workoutTime < sevenDaysAgo) return false
-        } else if (dateFilter === '30days') {
-          const thirtyDaysAgo = now - 30 * 24 * 60 * 60 * 1000
-          if (workoutTime < thirtyDaysAgo) return false
-        } else if (dateFilter === '90days') {
-          const ninetyDaysAgo = now - 90 * 24 * 60 * 60 * 1000
-          if (workoutTime < ninetyDaysAgo) return false
-        } else if (dateFilter === 'custom') {
+        if (dateFilterState.filter === 'custom') {
           if (customStartDate) {
             const start = new Date(customStartDate).getTime()
             if (workoutTime < start) return false
@@ -96,6 +105,8 @@ export const HistoryPage = () => {
             const end = new Date(customEndDate).setHours(23, 59, 59, 999)
             if (workoutTime > end) return false
           }
+        } else if (dateFilterState.cutoff !== null && workoutTime < dateFilterState.cutoff) {
+          return false
         }
       }
 
@@ -113,7 +124,7 @@ export const HistoryPage = () => {
 
       return true
     })
-  }, [workouts, statusFilter, dateFilter, customStartDate, customEndDate, searchQuery])
+  }, [workouts, statusFilter, dateFilterState, customStartDate, customEndDate, searchQuery])
 
   // Global aggregate stats across all loaded workouts
   const stats = useMemo(() => {
@@ -147,7 +158,7 @@ export const HistoryPage = () => {
   const handleResetFilters = () => {
     setSearchQuery('')
     setStatusFilter('all')
-    setDateFilter('all')
+    handleDateFilterChange('all')
     setCustomStartDate('')
     setCustomEndDate('')
   }
@@ -287,7 +298,7 @@ export const HistoryPage = () => {
                 <span className="text-[11px] text-zinc-500 font-medium">Date:</span>
                 <select
                   value={dateFilter}
-                  onChange={(e) => setDateFilter(e.target.value as HistoryDateFilter)}
+                  onChange={(e) => handleDateFilterChange(e.target.value as HistoryDateFilter)}
                   className="rounded-lg border border-zinc-700/80 bg-zinc-800/80 px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-emerald-500/50"
                   aria-label="Filter by date range"
                 >
