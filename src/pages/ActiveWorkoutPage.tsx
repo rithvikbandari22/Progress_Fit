@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   Timer,
@@ -59,6 +59,9 @@ export const ActiveWorkoutPage = () => {
   const [showAbandonConfirm, setShowAbandonConfirm] = useState(false)
   const [actionLoading, setActionLoading] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  // Ref-based guard: prevents concurrent finish/abandon calls before React
+  // re-renders (setState is async, so the state value alone is not enough).
+  const actionInFlightRef = useRef(false)
 
   // Phase 8: Progressive Overload State
   const [progressionMap, setProgressionMap] = useState<Map<string, ExerciseProgression>>(new Map())
@@ -321,32 +324,44 @@ export const ActiveWorkoutPage = () => {
 
   const handleFinish = async () => {
     if (!workout || !user) return
+    // Synchronous guard — blocks a second call before React re-renders
+    if (actionInFlightRef.current) return
+    actionInFlightRef.current = true
     setActionLoading(true)
     setActionError(null)
 
-    const { error: err } = await finishWorkout(workout.id, user.id, workout.started_at)
-    setActionLoading(false)
-
-    if (err) {
-      setActionError(err)
-      return
+    try {
+      const { error: err } = await finishWorkout(workout.id, user.id, workout.started_at)
+      if (err) {
+        setActionError(err)
+        return
+      }
+      navigate(`/workouts/summary/${workout.id}`, { replace: true })
+    } finally {
+      actionInFlightRef.current = false
+      setActionLoading(false)
     }
-    navigate(`/workouts/summary/${workout.id}`, { replace: true })
   }
 
   const handleAbandon = async () => {
     if (!workout || !user) return
+    // Synchronous guard — blocks a second call before React re-renders
+    if (actionInFlightRef.current) return
+    actionInFlightRef.current = true
     setActionLoading(true)
     setActionError(null)
 
-    const { error: err } = await abandonWorkout(workout.id, user.id, workout.started_at)
-    setActionLoading(false)
-
-    if (err) {
-      setActionError(err)
-      return
+    try {
+      const { error: err } = await abandonWorkout(workout.id, user.id, workout.started_at)
+      if (err) {
+        setActionError(err)
+        return
+      }
+      navigate('/workouts', { replace: true })
+    } finally {
+      actionInFlightRef.current = false
+      setActionLoading(false)
     }
-    navigate('/workouts', { replace: true })
   }
 
   // --- Render states ---

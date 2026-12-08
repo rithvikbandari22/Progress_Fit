@@ -37,6 +37,7 @@ export const HomePage = () => {
   const [activeWorkout, setActiveWorkout] = useState<Workout | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [activeWorkoutLoading, setActiveWorkoutLoading] = useState(true)
   const [startingTemplateId, setStartingTemplateId] = useState<string | null>(null)
 
   // Modals state
@@ -78,6 +79,7 @@ export const HomePage = () => {
       if (!activeRes.error && activeRes.data) {
         setActiveWorkout(activeRes.data)
       }
+      setActiveWorkoutLoading(false)
     })
 
     return () => {
@@ -105,11 +107,17 @@ export const HomePage = () => {
     if (!activeRes.error && activeRes.data) {
       setActiveWorkout(activeRes.data)
     }
+    setActiveWorkoutLoading(false)
   }
 
   // Start workout from template
   const handleStartTemplate = async (template: WorkoutTemplate) => {
     if (!user) return
+    // If an active workout already exists, resume it instead of creating a duplicate
+    if (activeWorkout) {
+      navigate(`/workouts/active/${activeWorkout.id}`)
+      return
+    }
     setStartingTemplateId(template.id)
 
     const { data, error: startErr } = await createWorkoutFromTemplate(template.id, user.id)
@@ -126,7 +134,11 @@ export const HomePage = () => {
   // Start empty workout
   const handleStartEmptyWorkout = async (name: string): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'User not signed in.' }
-
+    // If an active workout already exists, resume it instead of creating a duplicate
+    if (activeWorkout) {
+      navigate(`/workouts/active/${activeWorkout.id}`)
+      return { success: true }
+    }
     const { data, error: startErr } = await createEmptyWorkout(name, user.id)
     if (startErr || !data) {
       return { success: false, error: startErr || 'Failed to start workout.' }
@@ -209,7 +221,8 @@ export const HomePage = () => {
             <button
               type="button"
               onClick={() => setIsSelectTemplateOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-md hover:shadow-emerald-900/20"
+              disabled={activeWorkoutLoading}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-md hover:shadow-emerald-900/20 disabled:opacity-50 disabled:pointer-events-none"
             >
               <Play className="h-4 w-4 fill-current" />
               <span>Start Workout</span>
@@ -218,7 +231,8 @@ export const HomePage = () => {
             <button
               type="button"
               onClick={() => setIsEmptyWorkoutModalOpen(true)}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-200 transition shadow-sm"
+              disabled={activeWorkoutLoading}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 hover:border-zinc-700 text-zinc-200 transition shadow-sm disabled:opacity-50 disabled:pointer-events-none"
             >
               <Plus className="h-4 w-4 text-zinc-400" />
               <span>Start Empty Workout</span>

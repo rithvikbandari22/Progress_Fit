@@ -36,6 +36,7 @@ export const WorkoutsPage = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [activeWorkout, setActiveWorkout] = useState<Workout | null>(null)
+  const [activeWorkoutLoading, setActiveWorkoutLoading] = useState(true)
   const [startingTemplateId, setStartingTemplateId] = useState<string | null>(null)
 
   // Modals state
@@ -73,6 +74,7 @@ export const WorkoutsPage = () => {
     fetchActiveWorkoutForUser(user.id).then(({ data }) => {
       if (ignore) return
       setActiveWorkout(data)
+      setActiveWorkoutLoading(false)
     })
 
     return () => {
@@ -130,6 +132,11 @@ export const WorkoutsPage = () => {
   // Start Workout from Template
   const handleStartWorkout = async (template: WorkoutTemplate) => {
     if (!user) return
+    // If an active workout already exists, resume it instead of creating a duplicate
+    if (activeWorkout) {
+      navigate(`/workouts/active/${activeWorkout.id}`)
+      return
+    }
     setStartingTemplateId(template.id)
     const { data, error: startErr } = await createWorkoutFromTemplate(template.id, user.id)
     setStartingTemplateId(null)
@@ -143,6 +150,11 @@ export const WorkoutsPage = () => {
   // Start Empty Workout handler
   const handleStartEmptyWorkout = async (name: string): Promise<{ success: boolean; error?: string }> => {
     if (!user) return { success: false, error: 'User not signed in.' }
+    // If an active workout already exists, resume it instead of creating a duplicate
+    if (activeWorkout) {
+      navigate(`/workouts/active/${activeWorkout.id}`)
+      return { success: true }
+    }
     const { data, error: startErr } = await createEmptyWorkout(name, user.id)
     if (startErr || !data) {
       return { success: false, error: startErr || 'Failed to start workout.' }
@@ -250,7 +262,8 @@ export const WorkoutsPage = () => {
           <button
             type="button"
             onClick={() => setIsEmptyWorkoutModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-zinc-200 bg-zinc-800/90 hover:bg-zinc-700/90 border border-zinc-700/70 rounded-lg transition"
+            disabled={activeWorkoutLoading}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-zinc-200 bg-zinc-800/90 hover:bg-zinc-700/90 border border-zinc-700/70 rounded-lg transition disabled:opacity-50 disabled:pointer-events-none"
           >
             <Play className="h-3.5 w-3.5 text-emerald-400" />
             Start Empty Workout

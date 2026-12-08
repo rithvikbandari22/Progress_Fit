@@ -380,6 +380,18 @@ export async function deleteSet(
   return { error: null }
 }
 /**
+ * Calculates workout duration in whole seconds between two ISO timestamps.
+ * Returns 0 for any missing, invalid, or future start timestamp so the
+ * database integer column never receives NaN, Infinity, or a negative value.
+ * Note: Math.max(0, NaN) === NaN, so Number.isFinite is required here.
+ */
+function safeDurationSeconds(startedAt: string | null | undefined, completedAt: string): number {
+  const startMs = new Date(startedAt ?? '').getTime()
+  const endMs = new Date(completedAt).getTime()
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return 0
+  return Math.max(0, Math.floor((endMs - startMs) / 1000))
+}
+/**
  * Finishes an active workout:
  * Sets status = 'completed', completed_at = now, duration = calculated seconds.
  */
@@ -389,10 +401,7 @@ export async function finishWorkout(
   startedAt: string
 ): Promise<{ data: Workout | null; error: string | null }> {
   const completedAt = new Date().toISOString()
-  const durationSeconds = Math.max(
-    0,
-    Math.floor((new Date(completedAt).getTime() - new Date(startedAt).getTime()) / 1000)
-  )
+  const durationSeconds = safeDurationSeconds(startedAt, completedAt)
   const { data, error } = await supabase
     .from('workouts')
     .update({
@@ -420,10 +429,7 @@ export async function abandonWorkout(
   startedAt: string
 ): Promise<{ data: Workout | null; error: string | null }> {
   const completedAt = new Date().toISOString()
-  const durationSeconds = Math.max(
-    0,
-    Math.floor((new Date(completedAt).getTime() - new Date(startedAt).getTime()) / 1000)
-  )
+  const durationSeconds = safeDurationSeconds(startedAt, completedAt)
   const { data, error } = await supabase
     .from('workouts')
     .update({
