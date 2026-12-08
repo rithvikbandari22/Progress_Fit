@@ -19,13 +19,21 @@ interface ActiveExerciseCardProps {
 }
 
 /** Format a date string into a human-readable relative date */
-function formatRelativeDate(dateStr: string): string {
+function formatRelativeDate(dateStr?: string | null): string {
+  if (!dateStr || typeof dateStr !== 'string' || !dateStr.trim()) {
+    return '—'
+  }
+
   const date = new Date(dateStr)
-  const now = new Date()
-  const diffMs = now.getTime() - date.getTime()
+  const timestamp = date.getTime()
+  if (Number.isNaN(timestamp)) {
+    return '—'
+  }
+
+  const diffMs = Date.now() - timestamp
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
 
-  if (diffDays === 0) return 'Today'
+  if (diffDays <= 0) return 'Today'
   if (diffDays === 1) return 'Yesterday'
   if (diffDays < 7) return `${diffDays}d ago`
   if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`
